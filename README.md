@@ -1,4 +1,4 @@
-# VFEX InfraCo share price automation
+# VFEX InfraCo share price Update
 
 Replaces the manual daily routine of copying InfraCo's row from the
 [VFEX share price page](https://africanfinancials.com/victoria-falls-stock-exchange-share-prices/)
@@ -57,6 +57,20 @@ py run_daily.py --no-email                        # scrape + dashboard only
 py run_daily.py --no-scrape --force-email         # resend today's email from stored data
 py run_daily.py --manual 2026-12-10 26.10 15000   # add/correct a day by hand (date, price US¢, volume)
 ```
+
+## One-click start
+
+Double-click **`Start InfraCo Dashboard.cmd`** (or the "InfraCo Share Price Dashboard" desktop shortcut). It runs these steps:
+
+1. Checks Python and installs the packages if they are missing.
+2. Creates `config.ini` from the example on first run.
+3. Installs or re-enables the background scheduler task.
+4. Starts the dashboard server hidden, so it keeps running after the window closes.
+5. Shows the next scheduled email and opens the dashboard.
+
+Running it again while the server is up just opens the dashboard.
+
+**`Stop InfraCo Dashboard.cmd`** stops the server. Scheduled emails keep working through the background task. To pause those too, run `scripts\stop_app.ps1 -DisableScheduler`.
 
 ## Web dashboard
 

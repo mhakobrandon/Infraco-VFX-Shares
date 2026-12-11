@@ -124,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # ------------------------------------------------------------------ plumbing
     def log_message(self, fmt, *args):  # quieter console: API calls only
-        if self.path.startswith("/api/"):
+        if self.path.startswith("/api/") and sys.stderr:     # no console when started hidden (pythonw)
             sys.stderr.write(f"{datetime.now():%H:%M:%S} {self.command} {self.path} {args[1] if len(args) > 1 else ''}\n")
 
     def _json(self, payload, status=HTTPStatus.OK):
