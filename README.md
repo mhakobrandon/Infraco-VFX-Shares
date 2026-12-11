@@ -16,7 +16,7 @@ py -m pip install -r requirements.txt
 py run_daily.py --seed data/seed_infraco.csv     # loads 30 Mar – 8 Dec 2026 history, then runs
 ```
 
-Then edit `config.ini`:
+Then copy `config.example.ini` to `config.ini` and edit it. `config.ini` is git-ignored, so your addresses stay local:
 
 | Setting | What to set |
 |---|---|
