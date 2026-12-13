@@ -37,8 +37,18 @@ function priceSvg(days, target, w = 587, hgt = 228) {
   const grid = [0, 5, 10, 15, 20, 25, 30, 35].map((v) =>
     `<line x1="${m.l}" x2="${m.l + pw}" y1="${y(v)}" y2="${y(v)}" stroke="#e5e5e5"/><text x="${m.l - 5}" y="${y(v) + 3}" font-size="8" text-anchor="end" fill="#595959">${v.toFixed(2)}</text>`).join("");
   const path = days.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.price).toFixed(1)}`).join("");
+  // Evenly spaced date labels that always end on the last trading date (same rule as the email PNG).
   const step = Math.max(1, Math.ceil(n / 9));
-  const labels = days.map((d, i) => (i % step === 0 ? `<text x="${x(i)}" y="${m.t + ph + 14}" font-size="8" text-anchor="middle" fill="#595959">${esc(mediumDate(d.date).slice(0, 6))}</text>` : "")).join("");
+  const idx = [];
+  for (let i = 0; i < n; i += step) idx.push(i);
+  if (n && idx.at(-1) !== n - 1) {
+    if (idx.length > 1 && n - 1 - idx.at(-1) < step / 2) idx.pop();
+    idx.push(n - 1);
+  }
+  const labels = idx.map((i) => {
+    const anchor = i === n - 1 && n > 1 ? "end" : i === 0 ? "start" : "middle";
+    return `<text x="${x(i)}" y="${m.t + ph + 14}" font-size="8" text-anchor="${anchor}" fill="#595959">${esc(mediumDate(days[i].date).slice(0, 6))}</text>`;
+  }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}" style="display:block;font-family:Segoe UI,Arial">
     <text x="${w / 2}" y="10" font-size="9" font-weight="bold" font-style="italic" text-anchor="middle" fill="${NAVY}">INFRACO SHARE PRICE TREND | US$ CENTS</text>
     ${grid}<line x1="${m.l}" x2="${m.l + pw}" y1="${y(target)}" y2="${y(target)}" stroke="${RED}" stroke-dasharray="5 3" stroke-width="1.4"/>

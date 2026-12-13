@@ -12,7 +12,19 @@ export function niceStep(span, target = 5) {
 }
 
 /** Category (trading-day) x ticks: month starts for long spans, every k-th day for short ones. */
+/** Date ticks for a chart, always ending on the last trading date. */
 export function xTicks(days, plotW) {
+  const ticks = baseTicks(days, plotW);
+  const last = days.length - 1;
+  if (last > 0 && ticks.length && ticks.at(-1).i !== last) {
+    const minGap = (64 / plotW) * days.length;          // ~64 px between labels
+    if (ticks.length > 1 && last - ticks.at(-1).i < minGap) ticks.pop();
+    ticks.push({ i: last, label: shortDate(days[last].date), end: true });
+  }
+  return ticks;
+}
+
+function baseTicks(days, plotW) {
   if (!days.length) return [];
   const maxTicks = Math.max(2, Math.floor(plotW / 64));
   const spanDays = (parseISO(days[days.length - 1].date) - parseISO(days[0].date)) / 864e5;
@@ -105,7 +117,7 @@ export function yAxis(ticks, y, x0, x1, fmt) {
 
 export function xAxis(ticks, x, yPos) {
   return s("g", { class: "axis axis-x" }, ticks.map((t) =>
-    s("text", { x: x(t.i), y: yPos + 18, "text-anchor": "middle" }, t.label)));
+    s("text", { x: x(t.i), y: yPos + 18, "text-anchor": t.end ? "end" : "middle", class: t.end ? "tick-last" : null }, t.label)));
 }
 
 export function emptyChart(host, message) {
