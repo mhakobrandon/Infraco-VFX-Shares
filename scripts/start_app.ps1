@@ -62,6 +62,17 @@ if ($task) {
 
 # 4. Dashboard server --------------------------------------------------------------------
 Write-Step "Starting the dashboard server"
+# A server started before the Python code last changed is still running the old code: restart it.
+if (Test-Server) {
+    $listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    $proc = if ($listener) { Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue }
+    $newest = Get-ChildItem $project, (Join-Path $project "vfex") -Filter *.py | Sort-Object LastWriteTime | Select-Object -Last 1
+    if ($proc -and $proc.ProcessName -match "^(py|pyw|python|pythonw)$" -and $newest.LastWriteTime -gt $proc.StartTime) {
+        Write-Host "    ..  Code changed since the server started ($($newest.Name)) - restarting it" -ForegroundColor Yellow
+        Stop-Process -Id $proc.Id -Force
+        Start-Sleep -Seconds 1
+    }
+}
 if (Test-Server) {
     Write-Ok "Already running at $url"
 } else {
