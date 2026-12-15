@@ -369,7 +369,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def _scheduler_loop() -> None:
-    """While the server runs it is also a scheduler: check every 30 s (the Windows task covers the rest)."""
+    """While the server runs it is also a scheduler: check every 30 s (the Windows task covers the rest;
+    in Docker this loop is the only scheduler, and the container runs continuously)."""
     time.sleep(5)
     while True:
         try:
@@ -381,14 +382,18 @@ def _scheduler_loop() -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--port", type=int, default=8050)
+    p.add_argument("--port", type=int, default=int(os.environ.get("VFEX_PORT", 8050)))
+    # Default: this computer only. The Docker image uses 0.0.0.0 *inside* the container and
+    # docker-compose publishes it on the host's 127.0.0.1 only - the API has no login.
+    p.add_argument("--host", default=os.environ.get("VFEX_HOST", "127.0.0.1"))
     p.add_argument("--no-scheduler", action="store_true", help="do not run scheduled syncs/emails from here")
     args = p.parse_args()
     run_daily.setup_logging()
-    httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     if not args.no_scheduler:
         threading.Thread(target=_scheduler_loop, name="scheduler", daemon=True).start()
-    print(f"InfraCo dashboard: http://127.0.0.1:{args.port}   (Ctrl+C to stop)")
+    print(f"InfraCo dashboard: http://{'127.0.0.1' if args.host in ('0.0.0.0', '') else args.host}:{args.port}"
+          f"   (listening on {args.host}; Ctrl+C to stop)", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

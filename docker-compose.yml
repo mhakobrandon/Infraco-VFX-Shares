@@ -1,0 +1,21 @@
+# docker compose up -d --build     -> http://127.0.0.1:8050
+# docker compose logs -f           -> follow the server/scheduler output
+# docker compose down              -> stop
+services:
+  dashboard:
+    build: .
+    image: infraco-vfex:latest
+    container_name: infraco-vfex
+    restart: unless-stopped          # comes back after a reboot / Docker restart
+    ports:
+      # Published on this computer only: the dashboard API has no login.
+      - "127.0.0.1:8050:8050"
+    environment:
+      # Read from .env (copy .env.example). Never put the password in this file.
+      VFEX_SMTP_PASSWORD: ${VFEX_SMTP_PASSWORD:-}
+      TZ: Africa/Harare
+    volumes:
+      - ./config:/app/config         # config.ini (created from the example on first start)
+      - ./data:/app/data             # vfex.db, dashboard settings, scheduler state
+      - ./output:/app/output         # Excel dashboard, chart images, outbox
+      - ./logs:/app/logs

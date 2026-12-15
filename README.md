@@ -72,6 +72,31 @@ Running it again while the server is up just opens the dashboard.
 
 **`Stop InfraCo Dashboard.cmd`** stops the server. Scheduled emails keep working through the background task. To pause those too, run `scripts\stop_app.ps1 -DisableScheduler`.
 
+## Docker
+
+The container runs the dashboard, the API and the scheduler together, and needs Docker Desktop or Docker Engine. Inside the container, the server's own 30-second check is the scheduler: it syncs prices and sends the email at the Schedule tab's times. It runs as long as the container is up, and `restart: unless-stopped` brings it back after a reboot.
+
+```powershell
+copy .env.example .env               # then put the SMTP / Gmail App Password in .env
+mkdir config; copy config.ini config\config.ini   # optional: reuse your current settings
+docker compose up -d --build         # then open http://127.0.0.1:8050
+docker compose logs -f               # watch syncs and sends
+docker compose down                  # stop
+```
+
+| Host folder | In the container | Holds |
+|---|---|---|
+| `config/` | `/app/config` | `config.ini`; created from the example on first start if missing |
+| `data/` | `/app/data` | `vfex.db`, dashboard settings, scheduler state. An empty folder is seeded with the bundled history. |
+| `output/` | `/app/output` | Excel dashboard, chart images, outbox |
+| `logs/` | `/app/logs` | `vfex_automation.log` |
+
+Differences from running on Windows:
+- **Password:** comes from `VFEX_SMTP_PASSWORD` in `.env`. Windows Credential Manager isn't available inside Linux, so the dashboard's "Save for scheduled emails" button doesn't work there.
+- **Port:** published on `127.0.0.1` only, because the dashboard has no login. Don't change it to `0.0.0.0:8050` unless something in front of it (a VPN or a reverse proxy with authentication) controls access.
+- **Time zone:** Africa/Harare (set by `TZ`), so log times match the market's local time.
+- **Don't run both on the same `data/` folder.** If the container uses this project's folders, stop the Windows scheduler first with `scripts\stop_app.ps1 -DisableScheduler`. Otherwise both will try to sync and send. A shared lock prevents double emails, but one scheduler is cleaner.
+
 ## Web dashboard
 
 ```powershell

@@ -21,6 +21,7 @@ function automationStatus(st, onInstall, installing) {
   if (!sch) return h("div", { class: "empty-state" }, "Checking the scheduler…");
   const serverOn = fresh(sch.heartbeat?.server, 2);
   const taskOn = sch.task?.installed;
+  const noTask = sch.task?.supported === false;      // Linux / Docker: the server loop is the scheduler
   const backend = st.settings.email.backend;
   const pwOk = backend !== "smtp" || !st.settings.email.username || sch.passwordSavedFor || sch.passwordInEnv;
   const row = (ok, title, detail, action) => h("li", { class: `auto-row ${ok === true ? "ok" : ok === false ? "warn" : ""}` },
@@ -31,9 +32,10 @@ function automationStatus(st, onInstall, installing) {
     h("ul", { class: "auto-list" },
       row(serverOn || taskOn ? true : false, serverOn || taskOn ? "Schedule is being watched" : "Nothing is watching the schedule",
         [serverOn ? `This dashboard server checks every 30 s (last ${ago(sch.heartbeat.server)}).` : "Dashboard server not checking.",
-         taskOn ? " Windows background task installed — keeps running when this window is closed."
-                : " Install the background task so it also runs when the dashboard is closed."].join(""),
-        taskOn ? null : h("button", { type: "button", class: "btn btn-primary sm", disabled: installing, onclick: onInstall },
+         noTask ? " Running as a service (e.g. Docker): it keeps running while the server/container is up."
+           : taskOn ? " Windows background task installed — keeps running when this window is closed."
+           : " Install the background task so it also runs when the dashboard is closed."].join(""),
+        taskOn || noTask ? null : h("button", { type: "button", class: "btn btn-primary sm", disabled: installing, onclick: onInstall },
           installing ? "Installing…" : "Install background task")),
       row(pwOk ? true : false, pwOk ? "Email can send unattended" : "Scheduled emails cannot log in yet",
         backend !== "smtp" ? `Uses the ${backend} backend — no password needed.`

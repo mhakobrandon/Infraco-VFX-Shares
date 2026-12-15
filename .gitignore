@@ -1,5 +1,6 @@
 # Local configuration and secrets
 config.ini
+config/
 .env
 .env.*
 !.env.example
